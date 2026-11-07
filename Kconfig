@@ -1,0 +1,5 @@
+source "Kconfig.zephyr"
+
+config OMI_CODEC_OPUS
+    bool "Opus Audio Codec"
+    default n

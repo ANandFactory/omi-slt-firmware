@@ -1,0 +1,4 @@
+/* 230400 baud — fastest rate J-Link V9 VCOM reliably supports */
+&uart0 {
+	current-speed = <230400>;
+};

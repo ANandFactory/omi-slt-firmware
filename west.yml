@@ -1,0 +1,20 @@
+manifest:
+  remotes:
+    - name: ncs
+      url-base: https://github.com/nrfconnect
+    - name: omi
+      url-base: ssh://vps/home/claude/git
+
+  projects:
+    - name: sdk-nrf
+      remote: ncs
+      revision: v2.9.0
+      import: true
+
+    - name: omi-cv1-bsp
+      remote: omi
+      revision: main
+      path: modules/omi-cv1-bsp
+
+  self:
+    path: app
