@@ -238,20 +238,20 @@ size:
 
 # ─── Flash ────────────────────────────────────────────────────────────
 
-flash: flash-app flash-net reset
-	@echo "$(GREEN)=== Flash complete ===$(RESET)"
-
-flash-app:
+flash:
 	@test -f "$(APP_HEX)" || { echo "$(FAIL) No APP hex — run make build first"; exit 1; }
+	@echo "$(CYAN)=== Recovering both cores ===$(RESET)"
 	$(NRFJPROG) --coprocessor CP_APPLICATION --recover
-	$(NRFJPROG) --coprocessor CP_APPLICATION --program $(APP_HEX) --chiperase --verify
-	@echo "$(OK) APP core programmed"
-
-flash-net:
-	@test -f "$(NET_HEX)" || { echo "$(FAIL) No NET hex — run make build first"; exit 1; }
 	$(NRFJPROG) --coprocessor CP_NETWORK --recover
-	$(NRFJPROG) --coprocessor CP_NETWORK --program $(NET_HEX) --chiperase --verify
-	@echo "$(OK) NET core programmed"
+	$(NRFJPROG) --memwr 0x00FF802C --val 0x50FA50FA
+	@echo "$(CYAN)=== Programming APP core ===$(RESET)"
+	$(NRFJPROG) --coprocessor CP_APPLICATION --program $(APP_HEX) --sectorerase --verify
+	@if [ -f "$(NET_HEX)" ]; then \
+		echo "$(CYAN)=== Programming NET core ===$(RESET)"; \
+		$(NRFJPROG) --coprocessor CP_NETWORK --program $(NET_HEX) --sectorerase --verify; \
+	fi
+	$(NRFJPROG) --reset
+	@echo "$(GREEN)=== Flash complete ===$(RESET)"
 
 # ─── Test ─────────────────────────────────────────────────────────────
 # UART_TERM: any serial terminal that accepts -b <baud> <device>.
