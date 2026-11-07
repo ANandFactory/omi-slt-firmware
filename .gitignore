@@ -1,0 +1,31 @@
+# Build output
+build/
+*.hex
+*.bin
+*.elf
+*.map
+*.o
+*.a
+*.d
+
+# West workspace (created by west init, not part of this repo)
+.west/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*~
+
+# macOS
+.DS_Store
+
+# Logs
+logs/
+*.log
+
+# Python (host scripts)
+__pycache__/
+*.pyc
+.venv/
+
