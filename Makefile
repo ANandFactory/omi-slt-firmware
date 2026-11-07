@@ -47,8 +47,8 @@ FAIL        := $(RED)✗$(RESET)
 WARN        := $(YELLOW)!$(RESET)
 
 .PHONY: doctor setup build rebuild flash flash-app flash-net test \
-        test-mic-sd test-mic-ble test-sd-ble monitor log recover reset \
-        read-id erase size menuconfig clean info all help
+        test-mic-sd test-mic-ble test-sd-ble test-all \
+        monitor recover reset erase size clean all help
 
 # ─── Doctor ───────────────────────────────────────────────────────────
 
@@ -226,9 +226,6 @@ build:
 
 rebuild: clean build
 
-menuconfig:
-	west build -b $(BOARD) . -d $(BUILD_DIR) -t menuconfig
-
 # ─── Size / Memory ───────────────────────────────────────────────────
 
 size:
@@ -322,12 +319,6 @@ monitor:
 	@echo "$(CYAN)$(UART_DEV) @ $(UART_BAUD) baud$(RESET)"
 	$(UART_TERM) -b $(UART_BAUD) $(UART_DEV)
 
-log:
-	@test -n "$(UART_DEV)" || { echo "$(FAIL) No UART device"; exit 1; }
-	@mkdir -p $(LOG_DIR)
-	@echo "Logging $(UART_DEV) → $(LOG_DIR)/uart-$(TIMESTAMP).log"
-	$(UART_TERM) -b $(UART_BAUD) --logfile $(LOG_DIR)/uart-$(TIMESTAMP).log $(UART_DEV)
-
 # ─── Device control ──────────────────────────────────────────────────
 
 recover:
@@ -343,32 +334,6 @@ erase:
 	$(NRFJPROG) --coprocessor CP_APPLICATION --recover --eraseall
 	$(NRFJPROG) --coprocessor CP_NETWORK --recover --eraseall
 	@echo "$(OK) Both cores erased"
-
-read-id:
-	@echo "=== Device ID (FICR.INFO.DEVICEID) ==="
-	@$(NRFJPROG) --memrd 0x00FF0204 --n 8 2>/dev/null | grep -v '^\[error\]' | \
-		sed -n 's/.*: \([0-9A-Fa-f]*\).*/\1/p' | tr -d '\n'; echo ""
-	@echo ""
-	@echo "=== FICR.INFO ==="
-	@echo -n "PART:    "; $(NRFJPROG) --memrd 0x00FF020C --n 4 2>/dev/null | grep -v '^\[error\]' | sed -n 's/.*: \([0-9A-Fa-f]*\).*/\1/p'
-	@echo -n "VARIANT: "; $(NRFJPROG) --memrd 0x00FF0210 --n 4 2>/dev/null | grep -v '^\[error\]' | sed -n 's/.*: \([0-9A-Fa-f]*\).*/\1/p'
-	@echo -n "RAM:     "; $(NRFJPROG) --memrd 0x00FF0218 --n 4 2>/dev/null | grep -v '^\[error\]' | sed -n 's/.*: \([0-9A-Fa-f]*\).*/\1/p'
-	@echo -n "FLASH:   "; $(NRFJPROG) --memrd 0x00FF021C --n 4 2>/dev/null | grep -v '^\[error\]' | sed -n 's/.*: \([0-9A-Fa-f]*\).*/\1/p'
-
-# ─── Info ─────────────────────────────────────────────────────────────
-
-info:
-	@echo ""
-	@echo "$(BOLD)Board$(RESET):     $(BOARD)"
-	@echo "$(BOLD)Build$(RESET):     $(BUILD_DIR)  $(if $(wildcard $(APP_HEX)),$(GREEN)built$(RESET),$(YELLOW)not built$(RESET))"
-	@echo "$(BOLD)J-Link$(RESET):    $(if $(SERIAL),$(SERIAL),auto-detect)"
-	@echo "$(BOLD)UART$(RESET):      $(or $(UART_DEV),$(YELLOW)not found$(RESET))"
-	@echo "$(BOLD)Logs$(RESET):      $(LOG_DIR)/"
-	@echo ""
-	@if command -v nrfjprog >/dev/null 2>&1; then \
-		$(NRFJPROG) --ids 2>/dev/null | while read id; do echo "J-Link: $$id"; done; \
-		$(NRFJPROG) --com 2>/dev/null || true; \
-	fi
 
 # ─── Utilities ────────────────────────────────────────────────────────
 
@@ -389,7 +354,6 @@ help:
 	@echo "  make build              Build firmware (incremental)"
 	@echo "  make rebuild            Clean + build"
 	@echo "  make size               Show memory usage"
-	@echo "  make menuconfig         Interactive Kconfig editor"
 	@echo "  make clean              Remove build directory"
 	@echo ""
 	@echo "$(CYAN)Flash$(RESET)"
@@ -408,14 +372,11 @@ help:
 	@echo ""
 	@echo "$(CYAN)Monitor$(RESET)"
 	@echo "  make monitor            Interactive UART shell"
-	@echo "  make log                UART shell with file logging"
 	@echo ""
 	@echo "$(CYAN)Device$(RESET)"
 	@echo "  make recover            Clear APPROTECT (both cores)"
 	@echo "  make reset              Software reset"
 	@echo "  make erase              Full chip erase (both cores)"
-	@echo "  make read-id            Read device ID + FICR info"
-	@echo "  make info               Show board, build, J-Link, UART"
 	@echo ""
 	@echo "$(CYAN)Variables$(RESET)"
 	@echo "  SERIAL=69730329         Target specific J-Link probe"
