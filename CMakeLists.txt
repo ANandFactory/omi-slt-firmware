@@ -12,7 +12,7 @@ target_sources(app PRIVATE
     src/shell_sd.c
 )
 
-set(OPUS_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../../../../omi/firmware/omi/src/lib/core/lib/opus-1.2.1")
+set(OPUS_DIR "${CMAKE_CURRENT_SOURCE_DIR}/lib/opus-1.2.1")
 if(EXISTS "${OPUS_DIR}/CMakeLists.txt")
     add_subdirectory(${OPUS_DIR} ${CMAKE_CURRENT_BINARY_DIR}/opus_codec)
     target_link_libraries(app PRIVATE opus_codec)
