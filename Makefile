@@ -1,11 +1,15 @@
 # Omi CV1 SLT Firmware
 #
 # First time:   make doctor      (check everything is ready)
-#               make setup       (fetch NCS + BSP, ~15 min)
 # Daily:        make build       (incremental ~10s, clean ~60s)
 #               make flash       (programs both cores)
 #               make test        (runs mic_to_sd, prints PASS/FAIL)
 #               make all         (build + flash + test)
+#
+# Prerequisites:
+#   - nRF Connect SDK (NCS) v2.9.0 installed (set NCS_DIR if not at ~/ncs/v2.9.0)
+#   - omi-cv1-bsp alongside this directory   (set BSP_DIR if not at ../omi-cv1-bsp)
+#   - Zephyr SDK 0.16.8, cmake, ninja, dtc, python3
 #
 # Works on macOS, Linux, Windows (via MSYS2/WSL/Git Bash).
 
@@ -25,6 +29,10 @@ APP_ELF     := $(BUILD_DIR)/app/zephyr/zephyr.elf
 CMAKE_EXTRA := -DCMAKE_POLICY_VERSION_MINIMUM=3.5
 UART_BAUD   := 230400
 LOG_DIR     := logs
+
+# NCS SDK and BSP paths — override if installed elsewhere
+NCS_DIR     ?= $(HOME)/ncs/$(NCS_VERSION)
+BSP_DIR     ?= $(abspath ../omi-cv1-bsp)
 
 SERIAL      ?=
 NRFJPROG    := nrfjprog -f NRF53 $(if $(SERIAL),--snr $(SERIAL),)
@@ -105,31 +113,31 @@ doctor:
 	echo ""; \
 	echo "$(BOLD)  NCS (pinned: $(NCS_VERSION))$(RESET)"; \
 	echo "  ──────────────────────────────────────"; \
-	if [ -f "../.west/config" ]; then \
-		echo "  $(OK) west workspace: $$(cd .. && pwd)"; \
-	else \
-		echo "  $(FAIL) west workspace: not initialized"; \
-		echo "       Run: mkdir omi-slt && cd omi-slt && west init -m <repo> && west update"; \
-		ERRORS=$$((ERRORS+1)); \
-	fi; \
-	if [ -d "../nrf" ]; then \
-		NCS_TAG=$$(cd ../nrf 2>/dev/null && git describe --tags --exact-match 2>/dev/null || echo "unknown"); \
-		if echo "$$NCS_TAG" | grep -q "$(NCS_VERSION)"; then \
-			echo "  $(OK) nrf (NCS): $$NCS_TAG"; \
-		elif [ "$$NCS_TAG" = "unknown" ]; then \
-			echo "  $(WARN) nrf (NCS): version unresolved — expected $(NCS_VERSION)"; \
+	if [ -d "$(NCS_DIR)" ]; then \
+		echo "  $(OK) NCS_DIR: $(NCS_DIR)"; \
+		if [ -d "$(NCS_DIR)/nrf" ]; then \
+			NCS_TAG=$$(cd "$(NCS_DIR)/nrf" 2>/dev/null && git describe --tags --exact-match 2>/dev/null || echo "unknown"); \
+			if echo "$$NCS_TAG" | grep -q "$(NCS_VERSION)"; then \
+				echo "  $(OK) nrf (NCS): $$NCS_TAG"; \
+			else \
+				echo "  $(WARN) nrf (NCS): $$NCS_TAG — expected $(NCS_VERSION)"; \
+			fi; \
 		else \
-			echo "  $(FAIL) nrf (NCS): $$NCS_TAG — expected $(NCS_VERSION)"; ERRORS=$$((ERRORS+1)); \
+			echo "  $(FAIL) nrf not found in NCS_DIR"; ERRORS=$$((ERRORS+1)); \
 		fi; \
 	else \
-		echo "  $(FAIL) nrf (NCS): not fetched — run make setup"; ERRORS=$$((ERRORS+1)); \
+		echo "  $(FAIL) NCS_DIR not found: $(NCS_DIR)"; \
+		echo "       Install: https://docs.nordicsemi.com/bundle/ncs-$(NCS_VERSION)/page/nrf/installation.html"; \
+		echo "       Or set: NCS_DIR=/path/to/ncs/$(NCS_VERSION)"; \
+		ERRORS=$$((ERRORS+1)); \
 	fi; \
-	if [ -d "../modules/omi-cv1-bsp/boards/omi" ]; then \
-		echo "  $(OK) omi-cv1-bsp: present"; \
+	if [ -d "$(BSP_DIR)/boards/omi" ]; then \
+		echo "  $(OK) omi-cv1-bsp: $(BSP_DIR)"; \
 	else \
-		echo "  $(FAIL) omi-cv1-bsp: not fetched — run make setup"; ERRORS=$$((ERRORS+1)); \
+		echo "  $(FAIL) omi-cv1-bsp not found: $(BSP_DIR)"; \
+		echo "       Expected alongside this directory as ../omi-cv1-bsp"; \
+		ERRORS=$$((ERRORS+1)); \
 	fi; \
-	echo ""; \
 	echo "$(BOLD)  J-Link (pinned: V$(JLINK_VERSION))$(RESET)"; \
 	echo "  ──────────────────────────────────────"; \
 	if command -v nrfjprog >/dev/null 2>&1; then \
@@ -201,25 +209,23 @@ setup:
 	@command -v cmake >/dev/null 2>&1 || { echo "$(FAIL) cmake not found"; exit 1; }
 	@command -v ninja >/dev/null 2>&1 || { echo "$(FAIL) ninja not found"; exit 1; }
 	@command -v dtc   >/dev/null 2>&1 || { echo "$(FAIL) dtc not found"; exit 1; }
-	@if [ ! -f "../.west/config" ]; then \
-		echo "$(FAIL) Not inside a west workspace. Run:"; \
-		echo "   mkdir omi-slt && cd omi-slt"; \
-		echo "   west init -m <this-repo-url>"; \
-		echo "   west update"; \
-		echo "   cd app && make setup"; \
-		exit 1; \
-	fi
-	@echo "=== Fetching NCS $(NCS_VERSION) + BSP ==="
-	west update
+	@test -d "$(NCS_DIR)" || { echo "$(FAIL) NCS not found at $(NCS_DIR)"; \
+		echo "  Install NCS $(NCS_VERSION) or set NCS_DIR=/path/to/ncs/$(NCS_VERSION)"; exit 1; }
+	@test -d "$(BSP_DIR)/boards/omi" || { echo "$(FAIL) BSP not found at $(BSP_DIR)"; \
+		echo "  Expected omi-cv1-bsp alongside this directory"; exit 1; }
 	@echo ""
-	@echo "$(GREEN)=== Setup complete ===$(RESET)"
-	@echo "Next: make doctor   (verify everything)"
+	@echo "$(GREEN)=== All prerequisites OK ===$(RESET)"
+	@echo "Next: make doctor   (full verification)"
 	@echo "      make build    (build firmware)"
 
 # ─── Build ────────────────────────────────────────────────────────────
 
 build:
-	west build -b $(BOARD) . -d $(BUILD_DIR) --sysbuild $(CMAKE_EXTRA)
+	cd $(NCS_DIR) && west build -b $(BOARD) $(CURDIR) \
+		-d $(CURDIR)/$(BUILD_DIR) \
+		-DBOARD_ROOT=$(BSP_DIR) \
+		-DNCS_TOOLCHAIN_VERSION=NONE \
+		--sysbuild $(CMAKE_EXTRA)
 	@echo ""
 	@echo "$(GREEN)=== Build complete ===$(RESET)"
 	@$(MAKE) --no-print-directory size 2>/dev/null || true
