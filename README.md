@@ -40,7 +40,7 @@ make build NCS_DIR=/path/to/ncs/v2.9.0
 | **Zephyr SDK** | **0.16.8** | [Download](https://github.com/zephyrproject-rtos/sdk-ng/releases/tag/v0.16.8) → extract → run `setup.sh` |
 | west, cmake, ninja, dtc | any | Installed with NCS |
 | python3 | 3.10+ | Required by NCS build system |
-| **nRF Command Line Tools** | any | [Download](https://www.nordicsemi.com/Products/Development-tools/nrf-command-line-tools/download) (includes nrfjprog) |
+| **nrfutil** | any | `brew install nrfutil` (macOS) or [Download](https://www.nordicsemi.com/Products/Development-tools/nRF-Util) |
 | **J-Link** | **>= 8.80** | [Download](https://www.segger.com/downloads/jlink/) |
 | Serial terminal | any | picocom (Linux/macOS), PuTTY (Windows) — set `UART_TERM=<name>` |
 
